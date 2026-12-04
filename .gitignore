@@ -1,0 +1,14 @@
+# Database SQLite — dihasilkan otomatis saat app dijalankan (dari cards_seed.json)
+cards.db
+
+# Cache Python
+__pycache__/
+*.py[cod]
+
+# Log
+*.log
+nohup.out
+
+# Virtual environment
+.venv/
+venv/

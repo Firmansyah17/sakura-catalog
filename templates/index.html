@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Katalog Kartu Sakura</title>
+<style>
+  :root{
+    --bg:#14100e; --panel:#1e1814; --panel2:#2a221c; --ink:#f2e8dc; --muted:#a8988a;
+    --gold:#c9a86a; --gold2:#e6c98f; --red:#b0533f; --green:#5f7a52; --line:#3d322a;
+    --danger:#c0533e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 500px at 50% -100px, #2a2018 0%, transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:"Segoe UI", system-ui, -apple-system, sans-serif;
+    min-height:100vh;
+  }
+  header{
+    padding:26px 24px 10px; text-align:center;
+    border-bottom:1px solid var(--line);
+    background:linear-gradient(180deg, rgba(60,45,30,.35), transparent);
+  }
+  header h1{font-size:28px; letter-spacing:2px; color:var(--gold2);}
+  header p{color:var(--muted); margin-top:6px; font-size:14px;}
+  .toolbar{
+    max-width:1200px; margin:18px auto; padding:0 16px;
+    display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+  }
+  .search{
+    flex:1 1 260px; position:relative;
+  }
+  .search input{
+    width:100%; padding:11px 14px 11px 40px; border-radius:10px;
+    border:1px solid var(--line); background:var(--panel); color:var(--ink);
+    font-size:14px; outline:none;
+  }
+  .search input:focus{border-color:var(--gold);}
+  .search::before{
+    content:"🔍"; position:absolute; left:12px; top:50%; transform:translateY(-50%);
+    font-size:14px; opacity:.7;
+  }
+  select{
+    padding:10px 12px; border-radius:10px; border:1px solid var(--line);
+    background:var(--panel); color:var(--ink); font-size:14px; cursor:pointer;
+  }
+  button{
+    padding:10px 16px; border-radius:10px; border:none; cursor:pointer;
+    font-size:14px; font-weight:600; transition:filter .15s;
+  }
+  button:hover{filter:brightness(1.15);}
+  .btn-add{background:linear-gradient(135deg,#8f6b3d,#c9a86a); color:#241a10;}
+  .btn-del{background:var(--danger); color:#fff;}
+  .btn-edit{background:var(--panel2); color:var(--gold2); border:1px solid var(--gold);}
+  .count{width:100%; color:var(--muted); font-size:13px; padding-left:4px;}
+  .grid{
+    max-width:1200px; margin:0 auto; padding:8px 16px 40px;
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px;
+  }
+  .card{
+    background:linear-gradient(165deg, var(--panel2), var(--panel));
+    border:1px solid var(--line); border-radius:14px; overflow:hidden;
+    position:relative; transition:transform .15s, box-shadow .15s;
+    display:flex; flex-direction:column;
+  }
+  .card:hover{transform:translateY(-4px); box-shadow:0 10px 24px rgba(0,0,0,.45);}
+  .card .banner{
+    height:8px; width:100%;
+  }
+  .card .top{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    padding:10px 10px 0;
+  }
+  .orb{
+    width:38px; height:38px; border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+    font-weight:700; font-size:17px; border:2px solid var(--gold);
+    background:#241c14; color:#fff; flex-shrink:0;
+  }
+  .orb.cost{background:#e9d9a8; color:#4a3a17;}
+  .orb.power{background:#1c1611;}
+  .badge-new{
+    background:var(--red); color:#fff; font-size:10px; font-weight:700;
+    padding:2px 8px; border-radius:20px; letter-spacing:1px;
+  }
+  .card .body{padding:8px 12px 12px; flex:1; display:flex; flex-direction:column; gap:6px;}
+  .card h3{font-size:16px; color:var(--gold2); word-break:break-word;}
+  .card .sub{font-size:12px; color:var(--muted); font-style:italic;}
+  .kw{
+    display:inline-block; font-size:12px; font-weight:700;
+    color:#e2b795; background:rgba(176,83,63,.14);
+    border:1px solid rgba(176,83,63,.4);
+    padding:2px 8px; border-radius:6px; align-self:flex-start;
+  }
+  .card .text{
+    font-size:12.5px; color:#d8c9b4; line-height:1.45;
+    display:-webkit-box; -webkit-line-clamp:4; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  .card .meta{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:auto; padding-top:8px; border-top:1px dashed var(--line);
+    font-size:11px; color:var(--muted);
+  }
+  .kanji{
+    font-size:15px; font-weight:700; color:#fff; background:rgba(176,83,63,.55);
+    border-radius:6px; padding:2px 8px;
+  }
+  .buff{font-size:11px; color:var(--gold);}
+  .actions{display:flex; gap:6px;}
+  .actions button{padding:5px 10px; font-size:12px; border-radius:8px;}
+  .empty{
+    grid-column:1/-1; text-align:center; color:var(--muted);
+    padding:60px 0; font-size:15px;
+  }
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(0,0,0,.65);
+    display:none; align-items:flex-start; justify-content:center;
+    padding:40px 16px; overflow-y:auto; z-index:50;
+  }
+  .overlay.show{display:flex;}
+  .modal{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    width:100%; max-width:640px; padding:24px; position:relative;
+  }
+  .modal h2{color:var(--gold2); margin-bottom:14px; font-size:20px;}
+  .modal .close{
+    position:absolute; top:12px; right:14px; cursor:pointer;
+    background:none; border:none; color:var(--muted); font-size:22px; padding:0 6px;
+  }
+  .form-row{margin-bottom:12px;}
+  .form-row label{display:block; font-size:13px; color:var(--muted); margin-bottom:4px;}
+  .form-row input, .form-row textarea, .form-row select{
+    width:100%; padding:9px 12px; border-radius:8px;
+    border:1px solid var(--line); background:var(--panel2); color:var(--ink);
+    font-size:14px; font-family:inherit; outline:none;
+  }
+  .form-row input:focus, .form-row textarea:focus{border-color:var(--gold);}
+  .form-row textarea{resize:vertical; min-height:64px;}
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+  .dup-warn{
+    display:none; background:rgba(192,83,62,.15); border:1px solid var(--danger);
+    color:#f0b4a3; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:12px;
+  }
+  .ok-msg{
+    display:none; background:rgba(95,122,82,.2); border:1px solid var(--green);
+    color:#b9d0ac; border-radius:8px; padding:9px 12px; font-size:13px; margin-bottom:12px;
+  }
+  .modal-actions{display:flex; justify-content:flex-end; gap:10px; margin-top:16px;}
+  .toast{
+    position:fixed; bottom:24px; left:50%; transform:translateX(-50%) translateY(20px);
+    background:var(--panel2); border:1px solid var(--gold); color:var(--gold2);
+    padding:11px 22px; border-radius:10px; font-size:14px;
+    opacity:0; transition:all .3s; z-index:100; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+  @media (max-width:560px){
+    .form-grid{grid-template-columns:1fr;}
+    header h1{font-size:22px;}
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🌸 KATALOG KARTU SAKURA</h1>
+  <p>Database kartu Sakura Fields — tambah, edit, hapus, dan cari kartu</p>
+</header>
+
+<div class="toolbar">
+  <div class="search"><input id="search" type="text" placeholder="Cari nama / sub-judul / teks efek..." autocomplete="off"></div>
+  <select id="f-faction"></select>
+  <select id="f-attribute"></select>
+  <select id="f-keyword"></select>
+  <select id="f-type"></select>
+  <select id="sort">
+    <option value="name">Urut: Nama A-Z</option>
+    <option value="cost">Urut: Cost terendah</option>
+    <option value="power">Urut: Power tertinggi</option>
+  </select>
+  <button class="btn-add" onclick="openModal()">＋ Tambah Kartu</button>
+</div>
+<div class="count" id="count"></div>
+
+<div class="grid" id="grid"></div>
+
+<!-- Modal tambah / edit -->
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <span class="close" onclick="closeModal()">×</span>
+    <h2 id="modal-title">Tambah Kartu Baru</h2>
+    <div class="dup-warn" id="dup-warn"></div>
+    <div class="ok-msg" id="ok-msg"></div>
+    <input type="hidden" id="card-id">
+    <div class="form-row">
+      <label>Nama Kartu *</label>
+      <input id="f-name" type="text" placeholder="Contoh: Akaname" autocomplete="off">
+    </div>
+    <div class="form-row">
+      <label>Gelar / Sub-judul</label>
+      <input id="f-subtitle" type="text" placeholder="Contoh: The Filth Licker">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Biaya (Cost)</label>
+        <input id="f-cost" type="number" min="0" placeholder="1">
+      </div>
+      <div class="form-row">
+        <label>Kekuatan (Power)</label>
+        <input id="f-power" type="number" min="0" placeholder="4">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Power Varian/Buff (opsional, isi bila ada)</label>
+      <input id="f-powerbuff" type="number" min="0" placeholder="8 (bila ada)">
+    </div>
+    <div class="form-row">
+      <label>Ikon Fraksi / Set</label>
+      <input id="f-faction" type="text" list="faction-list" placeholder="Contoh: Oni">
+      <datalist id="faction-list"></datalist>
+    </div>
+    <div class="form-row">
+      <label>Deskripsi Ikon Fraksi</label>
+      <input id="f-factiondesc" type="text" placeholder="Contoh: Banner merah kecokelatan dengan simbol Oni putih">
+    </div>
+    <div class="form-grid">
+      <div class="form-row">
+        <label>Atribut / Tipe (kanji)</label>
+        <input id="f-attribute" type="text" list="attr-list" placeholder="Contoh: 忍">
+        <datalist id="attr-list"></datalist>
+      </div>
+      <div class="form-row">
+        <label>Deskripsi Atribut</label>
+        <input id="f-attrdesc" type="text" placeholder="Contoh: Shinobi/Nin - Ninja/Pengintai">
+      </div>
+    </div>
+    <div class="form-row">
+      <label>Jenis Teks</label>
+      <select id="f-texttype">
+        <option value="">—</option>
+        <option>Efek Kemampuan (Ability)</option>
+        <option>Flavor Text</option>
+      </select>
+    </div>
+    <div class="form-row">
+      <label>Kata Kunci (Keyword)</label>
+      <input id="f-keyword" type="text" placeholder="Contoh: Fall: / Nightly: 宵 / Vigil:">
+    </div>
+    <div class="form-row">
+      <label>Isi Teks Kartu</label>
+      <textarea id="f-text" placeholder="Isi efek atau teks cerita kartu..."></textarea>
+    </div>
+    <div class="form-row">
+      <label>Indikator Tambahan (opsional)</label>
+      <input id="f-extra" type="text" placeholder="Contoh: Pita NEW, ●●●○○, +8 shards">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-edit" onclick="closeModal()">Batal</button>
+      <button class="btn-add" onclick="saveCard()">Simpan</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let currentFilters = {};
+
+function toast(msg){
+  const t = $("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(t._timer);
+  t._timer = setTimeout(()=>t.classList.remove("show"), 2200);
+}
+
+async function loadFilters(){
+  const res = await fetch("/api/filters");
+  const f = await res.json();
+  const fill = (sel, items) => {
+    sel.innerHTML = "<option value=''>Semua</option>" +
+      items.map(i=>`<option value="${escapeHtml(i)}">${escapeHtml(i)}</option>`).join("");
+  };
+  fill($("f-faction"), f.factions);
+  fill($("f-attribute"), f.attributes);
+  fill($("f-keyword"), f.keywords);
+  fill($("f-type"), f.text_types);
+  $("faction-list").innerHTML = f.factions.map(i=>`<option value="${escapeHtml(i)}">`).join("");
+  $("attr-list").innerHTML = f.attributes.map(i=>`<option value="${escapeHtml(i)}">`).join("");
+}
+
+function escapeHtml(s){
+  return String(s).replace(/[&<>"']/g, c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+
+const FACTION_COLORS = {
+  "Oni": "linear-gradient(90deg,#8c4a35,#b0533f)",
+  "Straw Hat": "linear-gradient(90deg,#7a6334,#c9a86a)",
+  "Rice": "linear-gradient(90deg,#556b3f,#6f8a4d)",
+  "Tengu": "linear-gradient(90deg,#4a4f7a,#5d66a0)",
+  "Wave": "linear-gradient(90deg,#3d6b78,#4e8a96)",
+  "Snow": "linear-gradient(90deg,#5a6b7d,#8397a8)",
+  "Clanless": "linear-gradient(90deg,#4a4a52,#6e6e78)",
+};
+
+function cardHtml(c){
+  const color = FACTION_COLORS[c.faction] || "linear-gradient(90deg,#5a4a3a,#7a6548)";
+  const buff = c.power_buff ? ` <span class="buff">↑${c.power_buff}</span>` : "";
+  const kw = c.keyword ? `<span class="kw">${escapeHtml(c.keyword)}</span>` : "";
+  const isFlavor = (c.text_type || "").includes("Flavor");
+  return `
+  <div class="card">
+    <div class="banner" style="background:${color}"></div>
+    <div class="top">
+      <div class="orb cost">${c.cost ?? "?"}</div>
+      <div style="text-align:right;">
+        <div class="orb power">${c.power ?? "?"}</div>
+        ${kw ? "" : ""}
+      </div>
+    </div>
+    <div class="body">
+      <h3>${escapeHtml(c.name)}</h3>
+      <div class="sub">${escapeHtml(c.subtitle)}</div>
+      ${kw}
+      <div class="text">${escapeHtml(c.text)}${isFlavor ? '<br><span style="color:var(--muted);font-style:italic;">(Flavor Text)</span>' : ""}</div>
+      <div class="meta">
+        <span class="kanji">${escapeHtml(c.attribute)} <span style="opacity:.7;font-weight:400;">${escapeHtml(c.faction)}</span></span>
+        <span class="buff">P${c.power ?? "?"}${buff}</span>
+      </div>
+      <div class="actions" style="margin-top:8px;">
+        <button class="btn-edit" onclick='openModal(${JSON.stringify(c).replace(/'/g,"&#39;")})'>Edit</button>
+        <button class="btn-del" onclick="deleteCard(${c.id},'${escapeHtml(c.name)}')">Hapus</button>
+      </div>
+    </div>
+  </div>`;
+}
+
+async function loadCards(){
+  const params = new URLSearchParams();
+  const q = $("search").value.trim();
+  const faction = $("f-faction").value, attribute = $("f-attribute").value,
+        keyword = $("f-keyword").value, text_type = $("f-type").value, sort = $("sort").value;
+  if(q) params.set("q", q);
+  if(faction) params.set("faction", faction);
+  if(attribute) params.set("attribute", attribute);
+  if(keyword) params.set("keyword", keyword);
+  if(text_type) params.set("text_type", text_type);
+  params.set("sort", sort);
+
+  const res = await fetch("/api/cards?" + params);
+  const cards = await res.json();
+  const grid = $("grid");
+  $("count").textContent = `Menampilkan ${cards.length} dari ${cards.length} kartu`;
+  grid.innerHTML = cards.length
+    ? cards.map(cardHtml).join("")
+    : `<div class="empty">Tidak ada kartu yang sesuai dengan filter.</div>`;
+}
+
+function debounce(fn, ms){
+  let t; return (...a)=>{ clearTimeout(t); t=setTimeout(()=>fn(...a), ms); };
+}
+
+$("search").addEventListener("input", debounce(loadCards, 250));
+["f-faction","f-attribute","f-keyword","f-type","sort"].forEach(id=>{
+  $(id).addEventListener("change", loadCards);
+});
+
+/* ---------------- Modal ---------------- */
+function openModal(card){
+  $("card-id").value = card ? card.id : "";
+  $("modal-title").textContent = card ? `Edit Kartu: ${card.name}` : "Tambah Kartu Baru";
+  $("f-name").value = card ? card.name : "";
+  $("f-subtitle").value = card ? card.subtitle : "";
+  $("f-cost").value = card && card.cost != null ? card.cost : "";
+  $("f-power").value = card && card.power != null ? card.power : "";
+  $("f-powerbuff").value = card && card.power_buff != null ? card.power_buff : "";
+  $("f-faction").value = card ? card.faction : "";
+  $("f-factiondesc").value = card ? card.faction_desc : "";
+  $("f-attribute").value = card ? card.attribute : "";
+  $("f-attrdesc").value = card ? card.attribute_desc : "";
+  $("f-texttype").value = card ? card.text_type : "";
+  $("f-keyword").value = card ? card.keyword : "";
+  $("f-text").value = card ? card.text : "";
+  $("f-extra").value = card ? card.extra : "";
+  $("dup-warn").style.display = "none";
+  $("ok-msg").style.display = "none";
+  $("overlay").classList.add("show");
+  checkDuplicate();
+  $("f-name").focus();
+}
+
+function closeModal(){
+  $("overlay").classList.remove("show");
+}
+$("overlay").addEventListener("click", e=>{ if(e.target === $("overlay")) closeModal(); });
+
+/* Cek duplikat nama sambil mengetik (hanya saat menambah, bukan edit) */
+$("f-name").addEventListener("input", debounce(checkDuplicate, 350));
+
+async function checkDuplicate(){
+  const name = $("f-name").value.trim();
+  const warn = $("dup-warn");
+  const id = $("card-id").value;
+  if(!name){ warn.style.display = "none"; return; }
+  if(id){ /* saat edit, duplikat di-check saat simpan dengan ID dikecualikan */ warn.style.display = "none"; return; }
+  try{
+    const res = await fetch("/api/cards/check?name=" + encodeURIComponent(name));
+    const data = await res.json();
+    if(data.exists){
+      warn.innerHTML = `⚠️ Kartu <b>"${escapeHtml(data.name)}"</b> <b>sudah ada</b> di database (ID ${data.id}). Kartu tidak akan bisa ditambahkan dengan nama yang sama.`;
+      warn.style.display = "block";
+    } else {
+      warn.style.display = "none";
+    }
+  }catch(e){ /* ignore */ }
+}
+
+async function saveCard(){
+  const id = $("card-id").value;
+  const payload = {
+    name: $("f-name").value,
+    subtitle: $("f-subtitle").value,
+    cost: $("f-cost").value === "" ? null : $("f-cost").value,
+    power: $("f-power").value === "" ? null : $("f-power").value,
+    power_buff: $("f-powerbuff").value === "" ? null : $("f-powerbuff").value,
+    faction: $("f-faction").value,
+    faction_desc: $("f-factiondesc").value,
+    attribute: $("f-attribute").value,
+    attribute_desc: $("f-attrdesc").value,
+    text_type: $("f-texttype").value,
+    keyword: $("f-keyword").value,
+    text: $("f-text").value,
+    extra: $("f-extra").value,
+  };
+  const url = id ? `/api/cards/${id}` : "/api/cards";
+  const method = id ? "PUT" : "POST";
+  const res = await fetch(url, {
+    method,
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json();
+  if(!res.ok){
+    const ok = $("ok-msg");
+    ok.textContent = "❌ " + (data.error || "Gagal menyimpan kartu.");
+    ok.style.display = "block";
+    if(!id) checkDuplicate();
+    return;
+  }
+  toast(id ? "Kartu berhasil diupdate" : "Kartu berhasil ditambahkan");
+  closeModal();
+  loadCards();
+  loadFilters();
+}
+
+async function deleteCard(id, name){
+  if(!confirm(`Hapus kartu "${name}"?\nAksi ini tidak dapat dibatalkan.`)) return;
+  const res = await fetch(`/api/cards/${id}`, {method:"DELETE"});
+  if(res.ok){
+    toast(`Kartu "${name}" berhasil dihapus`);
+    loadCards();
+    loadFilters();
+  } else {
+    const data = await res.json();
+    toast("❌ " + (data.error || "Gagal menghapus"));
+  }
+}
+
+loadFilters();
+loadCards();
+</script>
+</body>
+</html>
